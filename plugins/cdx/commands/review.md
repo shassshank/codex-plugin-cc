@@ -7,10 +7,10 @@ allowed-tools: Bash(bash:*)
 Run a code review through Codex's built-in reviewer (`codex exec review`).
 Scope:
 
-- default — uncommitted changes: staged, unstaged and untracked files;
-- `--base <branch>` — everything on the current branch since it left
+- default: uncommitted changes (staged, unstaged and untracked files);
+- `--base <branch>`: everything on the current branch since it left
   `<branch>`;
-- `--commit <sha>` — the changes one commit introduced (`--title <t>`
+- `--commit <sha>`: the changes one commit introduced (`--title <t>`
   labels it).
 
 The user's request:

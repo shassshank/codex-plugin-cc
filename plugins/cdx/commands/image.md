@@ -18,12 +18,12 @@ $ARGUMENTS
 
 Parse the request:
 
-- `--output <path>` — optional. Copy the result here. Codex saves PNG; if
+- `--output <path>`: optional. Copy the result here. Codex saves PNG; if
   the extension differs (e.g. `.jpg`, `.webp`), the wrapper converts it with
   `sips` (macOS) or ImageMagick and warns if neither is available.
-- `--ref <image>` — optional, repeatable. A reference image Codex should
+- `--ref <image>`: optional, repeatable. A reference image Codex should
   edit or base the new image on.
-- `--name <slug>` — optional file-name hint.
+- `--name <slug>`: optional file-name hint.
 - `--model <slug>`, `--effort <level>`, `--timeout <dur>` (default 10m).
 - The remaining text is the description.
 

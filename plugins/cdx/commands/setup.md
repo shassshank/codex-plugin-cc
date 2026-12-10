@@ -13,16 +13,16 @@ Then interpret the JSON output:
 
 - If `installed: false`, use `AskUserQuestion` once to offer installation.
   Options:
-  - `Install with npm (Recommended)` — run `npm install -g @openai/codex`,
+  - `Install with npm (Recommended)`: run `npm install -g @openai/codex`,
     then re-run the check.
-  - `Install with Homebrew` — run `brew install --cask codex`, then re-run
+  - `Install with Homebrew`: run `brew install --cask codex`, then re-run
     the check.
-  - `Skip for now` — explain that the `/cdx:*` commands will fail until
+  - `Skip for now`: explain that the `/cdx:*` commands will fail until
     `codex` is installed.
 
 - If `installed: true` but `auth: missing`, tell the user to sign in, either:
-  - `! codex login` — ChatGPT account sign-in in the browser, **or**
-  - `! printenv OPENAI_API_KEY | codex login --with-api-key` — API key.
+  - `! codex login`: ChatGPT account sign-in in the browser, **or**
+  - `! printenv OPENAI_API_KEY | codex login --with-api-key`: API key.
 
 - If `auth` is `chatgpt` or `api-key`, report that everything is ready in one
   short status line (include the version).

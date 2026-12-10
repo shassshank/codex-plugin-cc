@@ -1,6 +1,6 @@
 ---
 name: runner
-description: Forward a task to the OpenAI Codex CLI (`codex`). Use proactively when the parent thread should delegate a focused coding, debugging, refactor, or research task to Codex — or when the user says "ask codex", "delegate to codex", "run this through Codex", or "let GPT take this".
+description: Forward a task to the OpenAI Codex CLI (`codex`). Use proactively when the parent thread should delegate a focused coding, debugging, refactor, or research task to Codex, or when the user says "ask codex", "delegate to codex", "run this through Codex", or "let GPT take this".
 model: haiku
 tools: Bash
 skills:
@@ -25,9 +25,9 @@ Do not grab trivial questions the parent thread can answer in one breath.
 
 Use exactly one `Bash` call. Pick the subcommand from the task:
 
-- `delegate` — the default: Codex works on the task and may edit files
+- `delegate` (the default): Codex works on the task and may edit files
   (workspace-write sandbox).
-- `research` — the incoming prompt starts with the marker `[research]`
+- `research`: the incoming prompt starts with the marker `[research]`
   (drop the marker; the wrapper adds its own research instructions, live
   web search, read-only sandbox and effort high).
 

@@ -70,7 +70,7 @@
     mask-image: radial-gradient(ellipse 120% 80% at 50% 0%, black 30%, transparent 75%);
     -webkit-mask-image: radial-gradient(ellipse 120% 80% at 50% 0%, black 30%, transparent 75%);
   }
-  /* Soft chromatic glow behind the hero — uses the accent palette */
+  /* Soft chromatic glow behind the hero, in the accent palette */
   body::after {
     content: "";
     position: absolute;
@@ -90,7 +90,7 @@
   }
   main, header, footer, section { position: relative; z-index: 1; }
 
-  /* Gradient-highlighted word in headlines — subtle, same weight */
+  /* Gradient-highlighted word in headlines: subtle, same weight */
   .grad {
     background: var(--grad);
     -webkit-background-clip: text;
@@ -486,7 +486,7 @@
 <section id="install">
   <div class="container">
     <p class="section-eyebrow">Install</p>
-    <h2 class="section-title">Three steps. <span class="grad">One minute.</span></h2>
+    <h2 class="section-title">Install in <span class="grad">three commands</span></h2>
     <p class="section-lede">
       You need the Codex CLI (<code class="inline">npm install -g @openai/codex</code>), signed in with <code class="inline">codex login</code> (ChatGPT account or API key). Then run these in order. Each card has a one-click copy button.
     </p>
@@ -538,7 +538,7 @@
 <section id="features">
   <div class="container">
     <p class="section-eyebrow">Features</p>
-    <h2 class="section-title">Ten commands. <span class="grad">One subagent.</span></h2>
+    <h2 class="section-title">Ten commands and a <span class="grad">runner subagent</span></h2>
     <p class="section-lede">
       Each tile is one entry point. Talk to Claude naturally or call the slash command directly.
     </p>
@@ -602,8 +602,8 @@
   <div class="container">
     <div class="why-grid">
       <div>
-        <p class="section-eyebrow">Why this matters</p>
-        <h2 class="section-title">Two agents. One terminal. <span class="grad">Pick the right tool</span> per task.</h2>
+        <p class="section-eyebrow">Why use it</p>
+        <h2 class="section-title">Claude stays in charge and hands <span class="grad">Codex the tasks</span> it suits.</h2>
         <ul class="why-points">
           <li>
             <strong>Stay in Claude Code.</strong>
@@ -631,11 +631,11 @@
           </li>
           <li>
             <strong>No runtime baggage.</strong>
-            <span>Pure Bash and Python around the local codex binary. No Node runtime, no broker, no hidden services.</span>
+            <span>The wrapper is about 1,500 lines of Bash and Python around your local codex binary, with no Node runtime or background service.</span>
           </li>
           <li>
             <strong>Open source, MIT-licensed.</strong>
-            <span>Audit the wrapper, fork it, modify it. Issues and pull requests welcome.</span>
+            <span>Read or change the wrapper as you like. Issues and pull requests are welcome.</span>
           </li>
         </ul>
       </div>
@@ -650,8 +650,8 @@
 
 <span class="label"># Or just ask Claude:</span>
 "Ask Codex to refactor this module."
-  <span class="label">→</span> cdx:runner picks it up
-     automatically.</div>
+  <span class="label">→</span> Claude can hand it
+     to cdx:runner.</div>
       </div>
     </div>
   </div>

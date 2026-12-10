@@ -36,7 +36,7 @@ $ARGUMENTS
 
 ## Response style
 
-Return the subagent's output verbatim — no commentary before or after. Keep
+Return the subagent's output verbatim, with no commentary before or after. Keep
 the `[codex] thread:` line and the `[codex] summary:` line (steps, tool
 calls, edited files, time, tokens); use the summary's `edited:` list rather
 than asking Codex what it changed.

@@ -126,4 +126,4 @@ yourself in a terminal for those.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

@@ -5,7 +5,7 @@ allowed-tools: Bash(bash:*)
 ---
 
 Forward the user's question to Codex via the wrapper script. Return Codex's
-response verbatim — do not paraphrase or add commentary.
+response verbatim. Do not paraphrase or add commentary.
 
 The user's request:
 
@@ -27,13 +27,13 @@ PROMPT_EOF2
 
 Flags worth knowing (all optional):
 
-- `--model <slug>` — e.g. `gpt-6.2-sol`; `/cdx:models` has the live list.
-- `--effort <low|medium|high|xhigh|max|ultra>` — reasoning effort.
-- `--thread <id>` — continue an earlier Codex thread with its full history.
-- `--fork <id>` — branch a copy of a thread and ask the copy.
-- `--search` — let Codex search the web live.
-- `--image <file>` — attach a screenshot or image (repeatable).
-- `--json-schema '<object schema>'` — structured reply, printed as JSON.
+- `--model <slug>`: e.g. `gpt-6.2-sol`; `/cdx:models` has the live list.
+- `--effort <low|medium|high|xhigh|max|ultra>`: reasoning effort.
+- `--thread <id>`: continue an earlier Codex thread with its full history.
+- `--fork <id>`: branch a copy of a thread and ask the copy.
+- `--search`: let Codex search the web live.
+- `--image <file>`: attach a screenshot or image (repeatable).
+- `--json-schema '<object schema>'`: structured reply, printed as JSON.
 - `--cd <dir>`, `--timeout <dur>`, `-c key=value`.
 
 Notes:

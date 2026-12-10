@@ -1,12 +1,13 @@
 # Changelog
 
-## 0.1.1 — 2026-12-10
+## 0.1.1 (2026-12-10)
 
 - The `[codex] summary:` line no longer lists Python bytecode
   (`__pycache__/`, `*.pyc`), `.pytest_cache/` or `.DS_Store` as edited files
   in repos that don't gitignore them.
+- Plainer wording in the README, command docs, skills and landing page.
 
-## 0.1.0 — 2026-12-10
+## 0.1.0 (2026-12-10)
 
 First release of `codex-plugin-cc`: a Claude Code plugin (`cdx`) for the
 OpenAI Codex CLI. Tested with codex-cli 0.175.0.

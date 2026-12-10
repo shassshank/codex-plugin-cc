@@ -7,8 +7,8 @@ allowed-tools: Bash(bash:*)
 Run the wrapper's models branch (add `--all` only if the user asked for
 hidden/legacy models), then print its stdout verbatim as a fenced code block
 in your text response. Do not paraphrase, reorder, or summarize. The output
-MUST appear as readable text in the reply, not just as a collapsed tool
-result.
+MUST appear as readable text in the reply; a collapsed tool result is not
+enough.
 
 ```
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/cdx-run.sh" models [--all]

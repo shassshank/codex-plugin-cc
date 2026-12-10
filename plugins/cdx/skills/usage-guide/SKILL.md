@@ -25,8 +25,8 @@ Decision aid for delegating tasks from Claude Code to the OpenAI Codex CLI
 Every run ends with `[codex] thread: <id>`. Pass `--thread <id>` to continue that thread with its full history ("now also fix the tests"). Pass `--fork <id>` to branch a copy and try something different; the original thread stays as it was.
 
 ## Sandbox and edits
-- `/cdx:ask`, `/cdx:research`, `/cdx:review`, `/cdx:image`: **read-only sandbox** — Codex can read and run read-only commands, but cannot modify files.
-- `/cdx:delegate`: **workspace-write** — Codex edits the project and runs commands without asking (approvals are off headlessly).
+- `/cdx:ask`, `/cdx:research`, `/cdx:review`, `/cdx:image`: **read-only sandbox**. Codex can read and run read-only commands, but cannot modify files.
+- `/cdx:delegate`: **workspace-write**. Codex edits the project and runs commands without asking (approvals are off headlessly).
 - User wants to approve first: `/cdx:delegate --plan …`, show the plan, then `/cdx:delegate --thread <id> proceed`.
 - User wants Codex to fix what a review found: `/cdx:delegate --thread <review id> fix what you found`.
 - `--sandbox danger-full-access` and `--dangerously-bypass-approvals-and-sandbox`: only on explicit user request.
@@ -58,12 +58,12 @@ Run `/cdx:models` for the live list; don't assume a slug exists. Omit `--model` 
 | Follow-up on earlier Codex work | `--thread <id>` from the last `[codex] thread:` line | re-sending context; `codex resume --last` (could pick the user's own session) |
 | Try a different approach without losing the first | `--fork <id>` | starting over |
 | "Plan first, don't edit yet" | `--plan`, then `--thread <id> proceed` | prompt wording alone |
-| Needs current information from the web | `--search` (on by default in research) | — |
+| Needs current information from the web | `--search` (on by default in research) | n/a |
 | Machine-readable output | `--json-schema '<object schema>'` | parsing free text |
-| Task needs another writable directory | `--add-dir <path>` (new threads only) | — |
-| Keep edits off the current checkout | `--worktree` | — |
-| Bound a long run | `--timeout 20m` (review defaults to 15m, image 10m) | — |
-| Review a branch or one commit | `--base main` / `--commit <sha>` | — |
+| Task needs another writable directory | `--add-dir <path>` (new threads only) | n/a |
+| Keep edits off the current checkout | `--worktree` | n/a |
+| Bound a long run | `--timeout 20m` (review defaults to 15m, image 10m) | n/a |
+| Review a branch or one commit | `--base main` / `--commit <sha>` | n/a |
 | Long task, user wants to keep working | `--background` on delegate/research | blocking |
 | How is the background task going? | `/cdx:status` | starting a second copy |
 | Done with Codex for the task | `/cdx:cleanup` | leaving records behind |
