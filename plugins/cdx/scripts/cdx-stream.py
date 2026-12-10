@@ -298,6 +298,11 @@ def summary_line():
     return " · ".join(parts)
 
 
+# Untracked files that running code or the OS creates as a side effect; they
+# would otherwise show up as "edited" in repos without a .gitignore for them.
+NOISE = re.compile(r"(^|/)(__pycache__/|\.DS_Store$|\.pytest_cache/)|\.py[co]$")
+
+
 def detect_edits():
     snap_file = os.environ.get("CDX_SNAPSHOT", "")
     if not snap_file:
@@ -312,6 +317,8 @@ def detect_edits():
         return
     new = git_dirty_files(root) or {}
     for path in sorted(set(old) | set(new)):
+        if NOISE.search(path):
+            continue  # byproducts of running code (bytecode, OS files), not edits
         if old.get(path) != new.get(path):
             add_edited(os.path.join(root, path))
 

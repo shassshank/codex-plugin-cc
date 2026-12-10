@@ -6,13 +6,13 @@
   },
   "metadata": {
     "description": "OpenAI Codex CLI integration for Claude Code — delegate tasks, reviews, research and image generation to `codex` from inside your editor.",
-    "version": "0.1.0"
+    "version": "0.1.1"
   },
   "plugins": [
     {
       "name": "cdx",
       "description": "Use the OpenAI Codex CLI (`codex`) from Claude Code — /cdx:setup, /cdx:ask, /cdx:delegate, /cdx:research, /cdx:review, /cdx:image, /cdx:models, /cdx:status, /cdx:cleanup, /cdx:help. Thread follow-ups and forks, sandbox modes, web search, structured output.",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "author": {
         "name": "shassshank",
         "url": "https://github.com/shassshank"
