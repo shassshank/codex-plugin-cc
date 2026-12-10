@@ -1,0 +1,9 @@
+{
+  "name": "cdx",
+  "version": "0.1.0",
+  "description": "Use the OpenAI Codex CLI (`codex`) from inside Claude Code — /cdx:setup, /cdx:ask, /cdx:delegate, /cdx:research, /cdx:review, /cdx:image, /cdx:models, /cdx:status, /cdx:cleanup, /cdx:help. Thread follow-ups and forks, sandbox modes, web search, structured output.",
+  "author": {
+    "name": "shassshank",
+    "url": "https://github.com/shassshank"
+  }
+}
