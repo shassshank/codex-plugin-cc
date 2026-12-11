@@ -1,5 +1,9 @@
 # codex-plugin-cc
 
+<p align="center">
+  <img src="assets/hero.gif" width="100%" alt="cdx in Claude Code: /cdx:ask, /cdx:delegate and /cdx:review hand work to the Codex CLI, and each run ends with a [codex] thread line to follow up on and a [codex] summary of steps, tool calls, edited files, time and tokens. All 10 /cdx:* commands listed alongside." />
+</p>
+
 A Claude Code plugin that gives Claude the OpenAI **Codex CLI** (`codex`) as a
 tool: ask Codex questions, delegate coding tasks, run Codex's code review,
 research with live web search, and generate images, all from inside Claude
