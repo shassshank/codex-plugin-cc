@@ -21,7 +21,7 @@ The wrapper:
 - Locates `codex` in `PATH`, `~/.local/bin`, Homebrew or npm-global bins.
 - Checks sign-in with `codex login status` (ChatGPT account or API key).
 - Runs `codex exec --json` headless: approvals off
-  (`approval_policy="never"`), sandbox set per subcommand:
+  (`approval_policy="never"`, unless `--approve-for-me` is given), sandbox set per subcommand:
   `ask`/`research`/`review`/`image` read-only, `delegate` workspace-write.
 - Reads the prompt from stdin and passes it to Codex as `-`.
 - `--thread <id>` → `codex exec resume <id>`; `--fork <id>` →
@@ -42,13 +42,19 @@ wrapper.
 ## Flags
 
 - `--model <slug>`: see `cdx-run.sh models` for the live catalog.
-- `--effort <low|medium|high|xhigh|max|ultra>`: `model_reasoning_effort`.
+- `--effort <low|medium|high|xhigh|max|ultra|persistent>`: reasoning effort.
 - `--thread <id>` / `--fork <id>`: continue / branch a thread.
 - `--plan`: read-only, plan-only run; carry it out with
   `--thread <id> proceed`.
 - `--sandbox <read-only|workspace-write|danger-full-access>`: the last
   only when the user asked.
-- `--search`: live web search (`research` turns it on).
+- `--search`: live web search (`research` turns it on);
+  `--web-search <disabled|cached|indexed|live>` picks another mode.
+- `--fast` / `--service-tier <tier>`, `--verbosity <low|medium|high>`,
+  `--reasoning-summary <auto|concise|detailed|none>`.
+- `--approve-for-me`: requests to leave the sandbox go to Codex's automatic
+  reviewer (`delegate`, codex 0.180+). Only when the user asked.
+- `--no-subagents`: new threads only, codex 0.180+.
 - `--image <file>`: attach images (repeatable).
 - `--json-schema '<schema>'|<file>`: structured final reply
   (`--output-schema`); printed pretty.

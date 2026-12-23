@@ -14,6 +14,14 @@ The user's request:
 $ARGUMENTS
 ```
 
+## Models available right now
+
+!`bash "${CLAUDE_PLUGIN_ROOT}/scripts/cdx-run.sh" models --brief`
+
+Use only a model from this list, with an effort level listed for it. If the
+user asks for one that isn't there, tell them and suggest the closest match.
+Without a request for a model or effort, omit both flags.
+
 ## How to invoke
 
 Parse the request:

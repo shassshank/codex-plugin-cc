@@ -1,7 +1,7 @@
 ---
 description: Delegate a research investigation to Codex (live web search, read-only, high effort) through the cdx:runner subagent
 argument-hint: "[--background] [--model <slug>] [--effort <level>] [--thread <id>] <topic or question>"
-allowed-tools: Agent
+allowed-tools: Agent, Bash(bash:*)
 ---
 
 Hand a research task to the `cdx:runner` subagent
@@ -9,6 +9,15 @@ Hand a research task to the `cdx:runner` subagent
 
 Raw user request:
 $ARGUMENTS
+
+## Models available right now
+
+!`bash "${CLAUDE_PLUGIN_ROOT}/scripts/cdx-run.sh" models --brief`
+
+Use only a model from this list, with an effort level listed for it. If the
+user asks for one that isn't there, tell them and suggest the closest match.
+Without a request for a model or effort, omit both flags. Research then
+runs at effort `high`, whatever default the list shows.
 
 ## How to forward
 
@@ -24,7 +33,8 @@ findings, Caveats, Sources with links), live web search, the read-only
 sandbox and `--effort high` (unless the user gave another effort).
 
 - Strip only `--background`. Keep `--model`, `--effort`, `--thread`,
-  `--image`, `--json-schema`, `--timeout` and `-c` flags right after the
+  `--image`, `--json-schema`, `--timeout`, `--fast`, `--verbosity`,
+  `--web-search` and `-c` flags right after the
   marker so the runner forwards them.
 - For a follow-up on earlier research, pass `--thread <id>`; the wrapper
   then sends the text as-is, without the research preamble.

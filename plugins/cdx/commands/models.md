@@ -17,4 +17,5 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/cdx-run.sh" models [--all]
 The list comes live from `codex debug models` (Codex's own catalog for the
 signed-in account): slug, display name, effort levels (`*` marks each
 model's default) and Codex's description. `(current)` marks the model set in
-`~/.codex/config.toml`.
+`~/.codex/config.toml`. Retirement dates and
+replacements, if any, are listed below the table.

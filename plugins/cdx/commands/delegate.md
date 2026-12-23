@@ -1,7 +1,7 @@
 ---
 description: Delegate a coding task to Codex through the cdx:runner subagent; Codex edits files in a workspace-write sandbox
 argument-hint: "[--background] [--plan] [--model <slug>] [--effort <level>] [--thread <id>] [--worktree] <task description>"
-allowed-tools: Agent
+allowed-tools: Agent, Bash(bash:*)
 ---
 
 Hand the user's task to the `cdx:runner` subagent
@@ -9,6 +9,14 @@ Hand the user's task to the `cdx:runner` subagent
 
 Raw user request:
 $ARGUMENTS
+
+## Models available right now
+
+!`bash "${CLAUDE_PLUGIN_ROOT}/scripts/cdx-run.sh" models --brief`
+
+Use only a model from this list, with an effort level listed for it. If the
+user asks for one that isn't there, tell them and suggest the closest match.
+Without a request for a model or effort, omit both flags.
 
 ## Routing rules
 
@@ -18,7 +26,10 @@ $ARGUMENTS
 - Keep every other leading flag (`--model`, `--effort`, `--thread`, `--fork`,
   `--plan`, `--sandbox`, `--search`, `--image`, `--json-schema`, `--add-dir`,
   `--cd`, `--profile`, `--timeout`, `--worktree`, `--ephemeral`, `--oss`,
-  `-c key=value`) at the front of the prompt text; the runner passes them to
+  `-c key=value`, `--fast`, `--service-tier <tier>`, `--verbosity <low|medium|high>`,
+  `--reasoning-summary <mode>`, `--web-search <mode>`, `--approve-for-me`,
+  `--no-subagents`)
+  at the front of the prompt text; the runner passes them to
   the wrapper.
 - To follow up on earlier Codex work ("now also…", "fix what you found"),
   put `--thread <id>` from that run's `[codex] thread:` line at the front.
@@ -32,6 +43,10 @@ $ARGUMENTS
 - `--plan`: read-only, plan-only run. Show the plan; once the user approves,
   delegate again with `--thread <id> proceed`.
 - `--worktree`: Codex works in a new git worktree instead of the checkout.
+- `--approve-for-me`: Codex may ask to run a command outside the sandbox
+  (for example, one that needs the network) and its automatic reviewer
+  decides, with no human in the loop. Only when the user explicitly asks;
+  needs codex 0.180 or newer.
 - `--sandbox danger-full-access`: only when the user explicitly asks.
 
 ## Response style

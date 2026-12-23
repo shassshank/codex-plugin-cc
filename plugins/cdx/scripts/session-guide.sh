@@ -33,6 +33,7 @@ Flags (before the prompt text)
 - --thread <id>: ALWAYS use for follow-ups on earlier Codex work; every reply ends with "[codex] thread: <id>". --fork <id> branches a copy to try another approach.
 - --model <slug>: only when the user asks or the task clearly needs it (*-luna fast/cheap, *-sol everyday, *-astra hardest, *-terra visual). Otherwise omit.
 - --effort low|medium|high|xhigh|max|ultra: low for lookups/trivial edits, high for debugging, architecture, research and risky reviews; omit for ordinary tasks.
+- --fast: quicker, uses more quota; only when the user wants speed. --verbosity low for terse replies. --approve-for-me (delegate): lets Codex's automatic reviewer approve commands outside the sandbox; only on explicit user request.
 - --search for current web info; --image <file> to attach screenshots; --json-schema '<object schema>' for machine-readable replies; --add-dir <path> for files outside the repo; --timeout <dur> to bound a run (review 15m, image 10m default).
 - --sandbox danger-full-access and --dangerously-bypass-approvals-and-sandbox: only on explicit user request.
 
@@ -46,6 +47,14 @@ Results
 GUIDE
 
 guide="${guide/STATUS_LINE/$status_line}"
+
+# Models and effort levels, from Codex's cached catalog (no network wait).
+# The /cdx commands load the live list again each time they are used.
+models="$("$(cd "$(dirname "$0")" && pwd)/cdx-run.sh" models --brief --cached 2>/dev/null)" || models=""
+[ -n "$models" ] && guide="$guide
+
+$models
+For the current list later in the session, run /cdx:models."
 
 j_esc() {
   local s="$1"

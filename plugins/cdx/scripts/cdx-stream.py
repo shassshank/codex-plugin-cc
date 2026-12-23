@@ -111,6 +111,7 @@ state = {
 tool_counts = {}
 messages = []             # agent_message texts, in order
 warnings_seen = set()
+mcp_progress = {}         # item id -> last progress message logged
 usage = {}
 turn_error = ""          # from turn.failed: always fatal
 stream_error = ""        # top-level error events: fatal only without turn.completed
@@ -244,6 +245,11 @@ def on_item(kind, item):
         name = "%s.%s" % (item.get("server", "mcp"), item.get("tool", "?"))
         if kind == "item.started":
             progress("→ mcp %s" % name)
+        elif kind == "item.updated":
+            note = item.get("progress")
+            if note and mcp_progress.get(item.get("id")) != note:
+                mcp_progress[item.get("id")] = note
+                progress("… mcp %s: %s" % (name, short(note, 140)))
         elif done:
             count("mcp")
             if item.get("status") == "failed" or item.get("error"):
@@ -256,6 +262,28 @@ def on_item(kind, item):
             count("web_search")
             q = item.get("query") or (item.get("action") or {}).get("query") or ""
             progress("⌕ web search: %s" % short(q, 100))
+    elif t == "tool_call":
+        # Tools without an item type of their own. `exec` only wraps other
+        # calls, which arrive as their own items, so it is not counted.
+        name = item.get("tool") or "tool"
+        if done and name != "exec":
+            count(name)
+            progress("· %s" % name)
+    elif t == "collab_tool_call":
+        name = item.get("tool") or "subagent"
+        if done:
+            count(name)
+            if item.get("status") == "failed":
+                state["tool_errors"] += 1
+                progress("✗ subagent: %s" % name)
+            else:
+                progress("· subagent: %s" % name)
+    elif t == "sub_agent_activity":
+        if done:
+            progress("· subagent %s" % (item.get("kind") or "activity"))
+    elif t in ("hook_prompt", "function_call_output"):
+        if done:  # context handed to Codex, not a tool call
+            progress("· %s" % t.replace("_", " "))
     elif t == "todo_list":
         on_todo(item)
     elif t == "error":

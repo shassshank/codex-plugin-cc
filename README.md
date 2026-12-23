@@ -18,7 +18,7 @@ around `codex exec --json`.
 ## Requirements
 
 - [Claude Code](https://docs.claude.com/en/docs/claude-code)
-- Codex CLI 0.175.0 or newer: `npm install -g @openai/codex`
+- Codex CLI 0.175.0 or newer (0.180.0 recommended): `npm install -g @openai/codex`
   (or `brew install --cask codex`)
 - Signed in: `codex login` (ChatGPT account) or
   `printenv OPENAI_API_KEY | codex login --with-api-key`
@@ -43,10 +43,10 @@ Restart Claude Code, then run `/cdx:setup` to check the install and sign-in.
 | `/cdx:research <topic>` | Research with live web search, read-only, effort high; answer in Background / Key findings / Caveats / Sources. |
 | `/cdx:review [focus]` | Codex's own code review of uncommitted changes, `--base <branch>` or `--commit <sha>`. Read-only. |
 | `/cdx:image <description>` | Image generation with Codex's image_generation tool. `--output <path>` copies and converts; `--ref <image>` edits an image. |
-| `/cdx:models` | Live model catalog (`codex debug models`) with descriptions and effort levels. |
+| `/cdx:models` | Live model catalog (`codex debug models`) with descriptions and effort levels. Claude also gets this list whenever it uses a command that takes `--model`. |
 | `/cdx:status [id]` | Progress of running and recent runs, background ones included. |
 | `/cdx:cleanup` | Removes this session's finished run records; `--archive` also archives the Codex threads. |
-| `/cdx:help` | Full flag reference and exit codes. |
+| `/cdx:help [command]` | Every command, flag, exit code and available model; with a command name, its details and examples. |
 
 ## Flags
 
@@ -54,13 +54,18 @@ Put flags before the prompt text.
 
 | Flag | Meaning |
 | :--- | :--- |
-| `--model <slug>` | Model, e.g. `gpt-6.2-sol`. See `/cdx:models`. |
-| `--effort <level>` | `low` · `medium` · `high` · `xhigh` · `max` · `ultra` (levels vary by model). |
+| `--model <slug>` | Model, e.g. `gpt-6.3-astra`. See `/cdx:models`. |
+| `--effort <level>` | `low` · `medium` · `high` · `xhigh` · `max` · `ultra` · `persistent` (levels vary by model). |
+| `--fast` | Fast service tier: quicker, uses more quota. `--service-tier <tier>` for others. |
+| `--verbosity <level>` | Reply detail: `low` · `medium` · `high`. |
+| `--reasoning-summary <mode>` | `auto` · `concise` · `detailed` · `none`; shown in the `/cdx:status` log. |
 | `--thread <id>` | Continue a Codex thread (`codex exec resume`). Every run prints `[codex] thread: <id>`. |
 | `--fork <id>` | Branch a copy of a thread and continue the copy (`codex exec fork`). |
 | `--plan` | Read-only, plan-only run. Carry it out with `/cdx:delegate --thread <id> proceed`. |
 | `--sandbox <mode>` | `read-only` · `workspace-write` · `danger-full-access` (overrides the command's default). |
-| `--search` | Live web search. |
+| `--approve-for-me` | Delegate only: Codex's automatic reviewer decides requests to run commands outside the sandbox (Codex 0.180+). |
+| `--search` | Live web search. `--web-search <mode>` picks `disabled`, `cached`, `indexed` or `live`. |
+| `--no-subagents` | Keep Codex from starting subagents (new threads, Codex 0.180+). |
 | `--image <file>` | Attach images to the prompt (repeatable). |
 | `--json-schema '<schema>'` | Structured final reply (Codex `--output-schema`), printed as JSON. |
 | `--add-dir <dir>` | Extra writable directory (new threads). |
@@ -101,7 +106,8 @@ Exit codes: `0` ok · `1` not signed in / nothing to review · `3` Codex error �
 
 ## How it works
 
-- Every run is a headless `codex exec --json` with `approval_policy="never"`;
+- Every run is a headless `codex exec --json` with `approval_policy="never"`
+  (unless `--approve-for-me` is given);
   the sandbox decides what Codex may touch: read-only for ask, research,
   review and image, workspace-write for delegate.
 - `scripts/cdx-stream.py` turns Codex's JSONL events into a progress log, a

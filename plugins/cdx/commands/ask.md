@@ -13,6 +13,14 @@ The user's request:
 $ARGUMENTS
 ```
 
+## Models available right now
+
+!`bash "${CLAUDE_PLUGIN_ROOT}/scripts/cdx-run.sh" models --brief`
+
+Use only a model from this list, with an effort level listed for it. If the
+user asks for one that isn't there, tell them and suggest the closest match.
+Without a request for a model or effort, omit both flags.
+
 ## How to invoke
 
 Extract leading flags and pass them as arguments; everything else is the
@@ -27,11 +35,13 @@ PROMPT_EOF2
 
 Flags worth knowing (all optional):
 
-- `--model <slug>`: e.g. `gpt-6.2-sol`; `/cdx:models` has the live list.
+- `--model <slug>`: one from the list above.
 - `--effort <low|medium|high|xhigh|max|ultra>`: reasoning effort.
 - `--thread <id>`: continue an earlier Codex thread with its full history.
 - `--fork <id>`: branch a copy of a thread and ask the copy.
 - `--search`: let Codex search the web live.
+- `--fast`: quicker replies on the fast service tier, which uses more quota.
+- `--verbosity <low|medium|high>`: how detailed the reply is.
 - `--image <file>`: attach a screenshot or image (repeatable).
 - `--json-schema '<object schema>'`: structured reply, printed as JSON.
 - `--cd <dir>`, `--timeout <dur>`, `-c key=value`.

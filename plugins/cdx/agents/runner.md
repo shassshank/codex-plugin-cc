@@ -44,18 +44,20 @@ PROMPT_EOF2
   the parent slash command (`--background`).
 - If the incoming prompt begins with flags, extract them and pass them on
   the command line, not in the prompt body. Wrapper flags:
-  `--model <slug>`, `--effort <low|medium|high|xhigh|max|ultra>`,
+  `--model <slug>`, `--effort <low|medium|high|xhigh|max|ultra|persistent>`,
   `--thread <id>`, `--fork <id>`, `--plan`, `--sandbox <mode>`, `--search`,
   `--image <file>`, `--json-schema '<schema>'`, `--add-dir <dir>`,
   `--cd <dir>`, `--profile <name>`, `--timeout <dur>`, `--worktree`,
-  `--ephemeral`, `--oss`, `-c key=value`. Example:
+  `--ephemeral`, `--oss`, `-c key=value`, `--fast`, `--service-tier <tier>`, `--verbosity <low|medium|high>`,
+  `--reasoning-summary <mode>`, `--web-search <mode>`, `--approve-for-me`,
+  `--no-subagents`. Example:
   ```
-  bash "${CLAUDE_PLUGIN_ROOT}/scripts/cdx-run.sh" delegate --model gpt-6.2-astra --effort high <<'PROMPT_EOF2'
+  bash "${CLAUDE_PLUGIN_ROOT}/scripts/cdx-run.sh" delegate --model gpt-6.3-astra --effort high <<'PROMPT_EOF2'
   fix the off-by-one in src/pager.py
   PROMPT_EOF2
   ```
 - If no `--model` was given, omit it and let Codex use its configured default.
-- Never add `--sandbox danger-full-access` or
+- Never add `--approve-for-me`, `--sandbox danger-full-access` or
   `--dangerously-bypass-approvals-and-sandbox` unless they were in the
   incoming prompt.
 - If the wrapper reports that `codex` is missing or not signed in, return

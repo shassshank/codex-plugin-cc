@@ -13,6 +13,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # Oldest Codex release the plugin is tested on (exec resume/fork/review
 # with --json, -o, --output-schema, image generation, `debug models`).
 MIN_CODEX_VERSION="0.175.0"
+# First release with --effort, --web-search, --service-tier, --verbosity,
+# --reasoning-summary and --approvals-reviewer on `codex exec`. It also warns
+# when the same settings are given with -c, which older releases need.
+NATIVE_FLAGS_VERSION="0.180.0"
 
 find_codex() {
   if command -v codex >/dev/null 2>&1; then
@@ -96,6 +100,8 @@ JSON
   auth="$(auth_status "$path")"
   if version_lt "$version" "$MIN_CODEX_VERSION"; then
     warning="codex $version is older than $MIN_CODEX_VERSION, which this plugin is tested on; some flags (exec fork, review presets, --output-schema) may be missing. Update with: codex update"
+  elif version_lt "$version" "$NATIVE_FLAGS_VERSION"; then
+    warning="codex $version works, but --approve-for-me needs $NATIVE_FLAGS_VERSION or newer. Update with: codex update"
   fi
   printf '{ "installed": true, "path": "%s", "version": "%s", "auth": "%s", "warning": "%s", "error": "" }\n' \
     "$(j_esc "$path")" "$(j_esc "$version")" "$(j_esc "$auth")" "$(j_esc "$warning")"
@@ -137,11 +143,28 @@ duration_secs() {
 
 # ------------------------------------------------------------ option parsing
 #
+# add_config <key=value>: a -c override. Settings the wrapper has an option
+# for go through that option, so an explicit value beats the command's default
+# (research: effort high, live search) and Codex gets its dedicated flag.
+add_config() {
+  local key="${1%%=*}" val="${1#*=}"
+  val="${val#[\"\']}"; val="${val%[\"\']}"
+  case "$key" in
+    model_reasoning_effort)  O_EFFORT="$val" ;;
+    web_search)              O_WEB_SEARCH="$val" ;;
+    service_tier)            O_TIER="$val" ;;
+    model_verbosity)         O_VERBOSITY="$val" ;;
+    model_reasoning_summary) O_SUMMARY="$val" ;;
+    *)                       O_PASS+=(-c "$1") ;;
+  esac
+}
+
 # parse_opts <args...>: wrapper + Codex options shared by ask / delegate /
 # research / review / image. Sets the O_* globals and REST (the arguments
 # left after the options: the prompt text, if passed positionally).
 parse_opts() {
-  O_MODEL=""; O_EFFORT=""; O_THREAD=""; O_FORK=""; O_SANDBOX=""; O_SEARCH=0
+  O_MODEL=""; O_EFFORT=""; O_THREAD=""; O_FORK=""; O_SANDBOX=""; O_WEB_SEARCH=""
+  O_TIER=""; O_VERBOSITY=""; O_SUMMARY=""; O_APPROVE=0
   O_SCHEMA=""; O_PROFILE=""; O_CD=""; O_TIMEOUT=""; O_PLAN=0
   O_BASE=""; O_COMMIT=""; O_UNCOMMITTED=0; O_TITLE=""
   O_NAME=""; O_OUTPUT=""
@@ -162,7 +185,17 @@ parse_opts() {
       --sandbox|-s)     need=sandbox ;;
       --sandbox=*)      O_SANDBOX="${1#*=}" ;;
       --read-only)      O_SANDBOX="read-only" ;;
-      --search)         O_SEARCH=1 ;;
+      --search)         O_WEB_SEARCH="live" ;;
+      --web-search)     need=web_search ;;
+      --web-search=*)   O_WEB_SEARCH="${1#*=}" ;;
+      --fast)           O_TIER="fast" ;;
+      --service-tier)   need=tier ;;
+      --service-tier=*) O_TIER="${1#*=}" ;;
+      --verbosity)      need=verbosity ;;
+      --verbosity=*)    O_VERBOSITY="${1#*=}" ;;
+      --reasoning-summary)   need=summary ;;
+      --reasoning-summary=*) O_SUMMARY="${1#*=}" ;;
+      --approve-for-me) O_APPROVE=1 ;;
       --image|-i)       need=image ;;
       --image=*)        O_IMAGES+=("${1#*=}") ;;
       --ref)            need=ref ;;
@@ -192,8 +225,8 @@ parse_opts() {
       --output|-o)      need=output ;;
       --output=*)       O_OUTPUT="${1#*=}" ;;
       -c|--config)      need=config ;;
-      --config=*)       O_PASS+=(-c "${1#*=}") ;;
-      --env|--local-provider|--remote|--remote-auth-token-env|--enable|--disable|--thread-source)
+      --config=*)       add_config "${1#*=}" ;;
+      --env|--local-provider|--remote|--remote-auth-token-env|--enable|--disable|--thread-source|--approvals-reviewer|--cyber-access-program|--color)
                         need=passval ;;
       --)               shift; REST=("$@"); break ;;
       -*)               O_PASS+=("$1") ;;   # other Codex flags, passed through
@@ -222,7 +255,11 @@ parse_opts() {
         title)    O_TITLE="$2" ;;
         name)     O_NAME="$2" ;;
         output)   O_OUTPUT="$2" ;;
-        config)   O_PASS+=(-c "$2") ;;
+        config)   add_config "$2" ;;
+        web_search) O_WEB_SEARCH="$2" ;;
+        tier)     O_TIER="$2" ;;
+        verbosity) O_VERBOSITY="$2" ;;
+        summary)  O_SUMMARY="$2" ;;
         passval|passmode) O_PASS+=("$1" "$2") ;;
       esac
       shift 2
@@ -238,10 +275,22 @@ parse_opts() {
   fi
   if [ -n "$O_EFFORT" ]; then
     case "$O_EFFORT" in
-      none|minimal|low|medium|high|xhigh|max|ultra) ;;
-      *) echo "error: --effort must be low, medium, high, xhigh, max or ultra (see /cdx:models for each model's levels)" >&2; exit 64 ;;
+      none|minimal|low|medium|high|xhigh|max|ultra|persistent) ;;
+      *) echo "error: --effort must be low, medium, high, xhigh, max, ultra or persistent (see /cdx:models for each model's levels)" >&2; exit 64 ;;
     esac
   fi
+  case "$O_WEB_SEARCH" in
+    ''|disabled|cached|indexed|live) ;;
+    *) echo "error: --web-search must be disabled, cached, indexed or live" >&2; exit 64 ;;
+  esac
+  case "$O_VERBOSITY" in
+    ''|low|medium|high) ;;
+    *) echo "error: --verbosity must be low, medium or high" >&2; exit 64 ;;
+  esac
+  case "$O_SUMMARY" in
+    ''|auto|concise|detailed|none) ;;
+    *) echo "error: --reasoning-summary must be auto, concise, detailed or none" >&2; exit 64 ;;
+  esac
   if [ -n "$O_THREAD" ] && [ -n "$O_FORK" ]; then
     echo "error: use either --thread <id> (continue) or --fork <id> (branch), not both" >&2
     exit 64
@@ -265,12 +314,42 @@ read_prompt() {
 
 # ------------------------------------------------------------ running codex
 #
-# build_codex_args <kind>: fill CODEX_ARGS from the O_* globals.
+# add_setting <flag> <config-key> <value>: one Codex setting, as its own flag
+# where this Codex version and subcommand have it, else as a -c override.
+add_setting() {
+  local flag="$1" key="$2" val="$3" native="$NATIVE_FLAGS"
+  [ -n "$val" ] || return 0
+  case "${CODEX_ARGS[1]:-}:$flag" in
+    review:--web-search|resume:--service-tier) native=0 ;;
+  esac
+  if [ "$native" -eq 1 ]; then
+    CODEX_ARGS+=("$flag" "$val")
+  else
+    CODEX_ARGS+=(-c "$key=\"$val\"")
+  fi
+}
+
+# build_codex_args <kind> <codex-path>: fill CODEX_ARGS from the O_* globals.
 #   kind: exec (new thread, or resume/fork when O_THREAD/O_FORK is set) or
 #   review (`exec review`; REVIEW_PRESET set by the caller).
 # Sets JSON_REPLY=1 and SCHEMA_FILE when an output schema is used.
 build_codex_args() {
-  local kind="$1" sandbox="${O_SANDBOX:-$DEFAULT_SANDBOX}"
+  local kind="$1" sandbox="${O_SANDBOX:-$DEFAULT_SANDBOX}" approval="never" version
+  version="$("$2" --version 2>/dev/null </dev/null | head -n1 || true)"
+  version="${version#codex-cli }"
+  NATIVE_FLAGS=1
+  if version_lt "$version" "$NATIVE_FLAGS_VERSION"; then NATIVE_FLAGS=0; fi
+  if [ "$O_APPROVE" -eq 1 ]; then
+    if [ "$kind" = "review" ] || [ "$sandbox" != "workspace-write" ]; then
+      echo "error: --approve-for-me needs the workspace-write sandbox; use it with /cdx:delegate (without --plan)" >&2
+      exit 64
+    fi
+    if [ "$NATIVE_FLAGS" -eq 0 ]; then
+      echo "error: --approve-for-me needs codex $NATIVE_FLAGS_VERSION or newer (found $version). Update with: codex update" >&2
+      exit 64
+    fi
+    approval="on-request"
+  fi
   CODEX_ARGS=(exec)
   local fresh=1
   if [ "$kind" = "review" ]; then
@@ -282,11 +361,15 @@ build_codex_args() {
     CODEX_ARGS+=(fork); fresh=0
   fi
   CODEX_ARGS+=(--json --skip-git-repo-check
-               -c 'approval_policy="never"'
+               -c "approval_policy=\"$approval\""
                -c "sandbox_mode=\"$sandbox\"")
   [ -n "$O_MODEL" ]  && CODEX_ARGS+=(-m "$O_MODEL")
-  [ -n "$O_EFFORT" ] && CODEX_ARGS+=(-c "model_reasoning_effort=\"$O_EFFORT\"")
-  [ "$O_SEARCH" -eq 1 ] && CODEX_ARGS+=(-c 'web_search="live"')
+  [ "$O_APPROVE" -eq 1 ] && CODEX_ARGS+=(--approvals-reviewer auto-review)
+  add_setting --effort            model_reasoning_effort  "$O_EFFORT"
+  add_setting --web-search        web_search              "$O_WEB_SEARCH"
+  add_setting --service-tier      service_tier            "$O_TIER"
+  add_setting --verbosity         model_verbosity         "$O_VERBOSITY"
+  add_setting --reasoning-summary model_reasoning_summary "$O_SUMMARY"
   if [ "$kind" != "review" ]; then
     local img
     for img in "${O_IMAGES[@]+"${O_IMAGES[@]}"}" "${O_REFS[@]+"${O_REFS[@]}"}"; do
@@ -448,7 +531,7 @@ run_task() {
     delegate) DEFAULT_SANDBOX="workspace-write" ;;
     research)
       DEFAULT_SANDBOX="read-only"
-      O_SEARCH=1
+      [ -n "$O_WEB_SEARCH" ] || O_WEB_SEARCH="live"
       [ -n "$O_EFFORT" ] || O_EFFORT="high"
       if [ -z "$O_THREAD" ]; then
         PROMPT="Conduct a thorough research investigation on the following topic. Use web search to find authoritative, current sources (and read the local code when the topic concerns it). Summarize the current state of knowledge, surface disagreements or open questions, and structure the answer with clear sections: Background, Key findings, Caveats, Sources (with links).
@@ -465,7 +548,7 @@ Topic: $PROMPT"
   maybe_cd
   new_run_tmp
   printf '%s\n' "$PROMPT" > "$RUN_TMP/prompt.txt"
-  build_codex_args exec
+  build_codex_args exec "$path"
   run_codex "$path" "$PROMPT" "$RUN_TMP/prompt.txt"
 }
 
@@ -516,7 +599,7 @@ cmd_review() {
   fi
 
   new_run_tmp
-  build_codex_args review
+  build_codex_args review "$path"
   local label prompt_file=""
   if [ -z "$focus" ]; then
     if [ -n "$O_BASE" ]; then
@@ -607,7 +690,7 @@ cmd_image() {
 After the tool returns, end your reply with a single line in this exact format (no quotes, no markdown, nothing after it):
 IMAGE_PATH: <absolute filesystem path to the saved image>" > "$RUN_TMP/prompt.txt"
 
-  build_codex_args exec
+  build_codex_args exec "$path"
   local response rc=0
   response="$(run_codex "$path" "image: $description" "$RUN_TMP/prompt.txt")" || rc=$?
   printf '%s\n' "$response"
@@ -642,11 +725,39 @@ IMAGE_PATH: <absolute filesystem path to the saved image>" > "$RUN_TMP/prompt.tx
   return "$rc"
 }
 
+# models_brief [--cached]: compact model + effort list. The command files and
+# the usage-guide skill load it into Claude's context, so it must never fail:
+# without a catalog it says so and succeeds. --cached reads Codex's cached
+# catalog first, so session start never waits for the network.
+models_brief() {
+  local path raw="" home="${CODEX_HOME:-$HOME/.codex}" out=""
+  if [ "${1:-}" = "--cached" ] && [ -f "$home/models_cache.json" ]; then
+    raw="$(cat "$home/models_cache.json" 2>/dev/null)" || raw=""
+  fi
+  if [ -z "$raw" ] && path="$(find_codex | head -n1)"; then
+    raw="$("$path" debug models 2>/dev/null </dev/null)" || raw=""
+  fi
+  if [ -z "$raw" ] && [ -f "$home/models_cache.json" ]; then
+    raw="$(cat "$home/models_cache.json" 2>/dev/null)" || raw=""
+  fi
+  if [ -n "$raw" ] && command -v python3 >/dev/null 2>&1; then
+    out="$(printf '%s' "$raw" | python3 "$SCRIPT_DIR/cdx-models.py" 0 "$home/config.toml" brief 2>/dev/null)" || out=""
+  fi
+  if [ -n "$out" ]; then
+    printf '%s\n' "$out"
+  else
+    echo "Codex's model list is not available right now; omit --model and --effort, or run /cdx:models."
+  fi
+}
+
 # models [--all]: the live model catalog (`codex debug models`), falling
 # back to Codex's cached catalog.
 cmd_models() {
   local all=0
-  [ "${1:-}" = "--all" ] && all=1
+  case "${1:-}" in
+    --all) all=1 ;;
+    --brief) models_brief "${2:-}"; return 0 ;;
+  esac
   local path
   path="$(require_ready)"
   local raw=""
@@ -885,7 +996,147 @@ if not archived:
 PY
 }
 
+# help_topic <command>: what one command does, when to use it, its options
+# and examples. Fails for an unknown command.
+help_topic() {
+  case "$1" in
+    setup) cat <<'HELP'
+/cdx:setup
+  Checks that the Codex CLI is installed, recent enough and signed in, and
+  offers to install it if it is missing.
+  Use it: once after installing the plugin, or when a command reports
+  "not installed" or "not authenticated".
+  Options: none
+HELP
+      ;;
+    ask) cat <<'HELP'
+/cdx:ask [flags] <question>
+  Asks Codex one question and returns its answer. Codex can read the project
+  but cannot change it (read-only sandbox).
+  Use it for: explanations, second opinions, debugging ideas.
+  Not for: changing files (use /cdx:delegate).
+  Useful flags: --model, --effort, --thread, --fork, --search, --image,
+  --json-schema, --fast, --verbosity, --timeout
+  Examples
+    /cdx:ask --effort high why does tests/test_pager.py flake under -n 4?
+    /cdx:ask --image /tmp/screen.png what is misaligned here?
+    /cdx:ask --thread <id> and how would you fix it?
+HELP
+      ;;
+    delegate) cat <<'HELP'
+/cdx:delegate [--background] [flags] <task>
+  Hands a task to Codex, which edits files in the project and runs commands
+  without asking (workspace-write sandbox, network off by default).
+  Use it for: self-contained fixes, refactors, features and debugging.
+  Options
+    --background       keep working here; follow it with /cdx:status
+    --plan             get a plan first, change nothing
+    --worktree         work in a new git worktree, not your checkout
+    --thread <id>      continue earlier Codex work, reviews included
+    --fork <id>        try another approach on a copy of the thread
+    --add-dir <dir>    another directory Codex may write to
+    --approve-for-me   Codex's automatic reviewer may approve commands
+                       outside the sandbox (codex 0.180+)
+  Also: --model, --effort, --search, --image, --json-schema, --timeout, --fast
+  Examples
+    /cdx:delegate --background add retries to src/http/client.py and test them
+    /cdx:delegate --plan migrate the settings loader to pydantic v3
+    /cdx:delegate --thread <id> proceed
+HELP
+      ;;
+    research) cat <<'HELP'
+/cdx:research [--background] [flags] <topic>
+  Investigates a topic with live web search and answers with Background, Key
+  findings, Caveats and Sources. Read-only; effort high unless you set one.
+  Use it for: questions that need current sources. It can take minutes, so
+  --background is a good default.
+  Useful flags: --model, --effort, --thread, --web-search, --timeout, --fast
+  Examples
+    /cdx:research --background SQLite WAL on network filesystems
+    /cdx:research --thread <id> compare that with DuckDB
+HELP
+      ;;
+    review) cat <<'HELP'
+/cdx:review [--base <branch> | --commit <sha>] [flags] [focus text]
+  Runs Codex's own code review. Read-only; stops after 15m by default.
+  Scope
+    (default)          uncommitted changes, untracked files included
+    --base <branch>    everything since the current branch left <branch>
+    --commit <sha>     one commit (--title <t> labels it)
+  Focus text narrows what it looks for. A review always starts a new thread.
+  Useful flags: --model, --effort, --timeout, --fast
+  Examples
+    /cdx:review
+    /cdx:review --base main focus on the auth changes
+    /cdx:delegate --thread <id> fix what you found
+HELP
+      ;;
+    image) cat <<'HELP'
+/cdx:image [--output <path>] [--ref <image>] [--name <slug>] <description>
+  Generates an image. Stops after 10m by default.
+  Options
+    --output <path>    copy the result here, converting to the extension
+    --ref <image>      image to edit or base the new one on (repeatable)
+    --name <slug>      file name hint
+    --thread <id>      change an earlier image ("make it darker")
+  Also: --model, --effort, --timeout
+  Examples
+    /cdx:image --output assets/logo.png a flat, minimal fox logo on white
+    /cdx:image --ref assets/logo.png --output assets/dark.png on dark blue
+HELP
+      ;;
+    models) cat <<'HELP'
+/cdx:models [--all]
+  Lists the models your account can use right now: name, effort levels
+  (* = default), description and any retirement date.
+  Use it: before choosing --model or --effort.
+  Options: --all also lists hidden and legacy models
+HELP
+      ;;
+    status) cat <<'HELP'
+/cdx:status [--all] [<id>]
+  Shows running Codex runs and those from the last hour: state, to-do steps,
+  tool calls, edited files and latest activity.
+  Use it: to follow a --background run.
+  Options
+    <id>     thread or run id: show that run's log (last 40 lines)
+    --all    include older runs (kept for two days)
+HELP
+      ;;
+    cleanup) cat <<'HELP'
+/cdx:cleanup [--stop] [--all] [--archive] [<id>...]
+  Deletes the records and logs of this session's finished runs. Codex keeps
+  its threads, so --thread <id> still works.
+  Options
+    <id>...      only these runs
+    --stop       also end this session's running Codex runs
+    --all        also finished runs from other Claude sessions
+    --archive    also archive the threads (undo: codex unarchive <id>)
+HELP
+      ;;
+    help) cat <<'HELP'
+/cdx:help [<command>]
+  Without a name: every command, flag, exit code and the available models.
+  With a name: details and examples for that command, e.g. /cdx:help review
+HELP
+      ;;
+    *) return 1 ;;
+  esac
+}
+
 cmd_help() {
+  local topic="${1:-}"
+  topic="${topic#/}"; topic="${topic#cdx:}"
+  if [ -n "$topic" ]; then
+    if ! help_topic "$topic"; then
+      echo "error: no command '$topic'. Commands: setup ask delegate research review image models status cleanup help" >&2
+      exit 64
+    fi
+    case "$topic" in
+      ask|delegate|research|review|image) echo; models_brief ;;
+    esac
+    return 0
+  fi
   cat <<'HELP'
 /cdx:* commands (Claude Code plugin for the OpenAI Codex CLI)
 
@@ -907,12 +1158,28 @@ Slash commands
   /cdx:cleanup [--stop] [--all] [--archive] [ID...]
                                 Remove this session's finished run records;
                                 --archive also archives their Codex threads.
-  /cdx:help                     This help.
+  /cdx:help [command]           This help, or details and examples for one
+                                command (e.g. /cdx:help delegate).
+
+Which one to use
+  A question, nothing changed      /cdx:ask why is this query slow?
+  Work done in the project         /cdx:delegate fix the failing pager test
+  A plan before any edits          /cdx:delegate --plan split up utils.py
+  Bugs in your changes             /cdx:review   (or --base main)
+  Current facts with sources       /cdx:research --background <topic>
+  A picture                        /cdx:image --output logo.png a fox logo
+  Continue earlier Codex work      /cdx:delegate --thread <id> now add tests
 
 Flags (before the prompt text)
-  --model, -m <slug>            Model, e.g. gpt-6.2-sol. See /cdx:models.
-  --effort <level>              low | medium | high | xhigh | max | ultra
-                                (-> model_reasoning_effort; levels vary by model).
+  --model, -m <slug>            Model, from the model list below.
+  --effort <level>              low | medium | high | xhigh | max | ultra |
+                                persistent (levels vary by model; persistent can
+                                run very long, so pair it with --timeout).
+  --fast                        Fast service tier: quicker, uses more quota.
+  --service-tier <tier>         Any other service tier, e.g. flex.
+  --verbosity <level>           low | medium | high: how detailed the reply is.
+  --reasoning-summary <mode>    auto | concise | detailed | none; summaries show
+                                up in the /cdx:status log.
   --thread <id>                 Continue a Codex thread (codex exec resume <id>).
                                 Every run ends with "[codex] thread: <id>".
   --fork <id>                   Branch a copy of a thread and continue the copy
@@ -922,7 +1189,13 @@ Flags (before the prompt text)
                                 delegate workspace-write.
   --plan                        Read-only, plan-only run; carry it out with
                                 /cdx:delegate --thread <id> proceed.
+  --approve-for-me              Delegate only: Codex may ask to run a command
+                                outside the sandbox; its automatic reviewer
+                                decides (codex 0.180+). Only on explicit request.
   --search                      Live web search (on by default for research).
+  --web-search <mode>           disabled | cached | indexed | live.
+  --no-subagents                Keep Codex from starting subagents (new threads,
+                                codex 0.180+).
   --image, -i <file>            Attach image(s) to the prompt (repeatable).
   --json-schema '<schema>'|file Structured final reply (--output-schema);
                                 the wrapper pretty-prints the JSON.
@@ -957,7 +1230,9 @@ Exit codes
 
 Not available headlessly (use the codex TUI yourself): interactive
 approvals, `codex agents`, `codex app`, remote-control.
+
 HELP
+  models_brief
 }
 
 main() {
@@ -971,7 +1246,8 @@ main() {
     models)   shift;    cmd_models "$@" ;;
     status)   shift;    cmd_status "$@" ;;
     cleanup)  shift;    cmd_cleanup "$@" ;;
-    help|-h|--help|"")  cmd_help ;;
+    help|-h|--help)     cmd_help "${2:-}" ;;
+    "")                 cmd_help ;;
     *)                  echo "error: unknown subcommand '$1'" >&2; cmd_help >&2; exit 64 ;;
   esac
 }

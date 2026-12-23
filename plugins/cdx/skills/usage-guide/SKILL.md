@@ -42,15 +42,21 @@ Every run ends with `[codex] thread: <id>`. Pass `--thread <id>` to continue tha
 | `/cdx:models` | Live model catalog with descriptions and effort levels. |
 | `/cdx:status` | Progress of running/recent runs; `/cdx:status <id>` for one run's log. |
 | `/cdx:cleanup` | Remove this session's finished run records (`--archive` also archives the Codex threads). |
-| `/cdx:help` | Full flag reference and exit codes. |
+| `/cdx:help [command]` | All commands, flags, exit codes and models, or one command in detail. |
 
 ## Model and effort
-Run `/cdx:models` for the live list; don't assume a slug exists. Omit `--model` to use the user's configured default. Rough guide (check the catalog's descriptions):
+Before choosing a model or effort level, get the live list (about 0.1s):
+
+```
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/cdx-run.sh" models --brief
+```
+
+Use only models and effort levels it shows. The `/cdx:*` commands that take `--model` load this list themselves. Omit `--model` to use the user's configured default. Rough guide (check the catalog's descriptions):
 - **Fast/cheap, easy tasks**: the `*-luna` models.
 - **Everyday coding**: the newest `*-sol` model.
 - **Hardest problems**: the newest `*-astra` model with `--effort high` or above.
 - **Visual understanding / screenshots**: the `*-terra` models.
-- `--effort low` for lookups and trivial edits; `high`/`xhigh` for debugging, architecture, research and reviews of risky code; `max`/`ultra` only for genuinely hard problems. Each model lists the levels it supports.
+- `--effort low` for lookups and trivial edits; `high`/`xhigh` for debugging, architecture, research and reviews of risky code; `max`/`ultra` only for genuinely hard problems. `persistent` (newest astra) can keep working for a very long time: only when the user asks, with `--background` and a `--timeout`. Each model lists the levels it supports.
 
 ## Flag-selection rules
 | Situation | Use | Avoid |
@@ -59,6 +65,9 @@ Run `/cdx:models` for the live list; don't assume a slug exists. Omit `--model` 
 | Try a different approach without losing the first | `--fork <id>` | starting over |
 | "Plan first, don't edit yet" | `--plan`, then `--thread <id> proceed` | prompt wording alone |
 | Needs current information from the web | `--search` (on by default in research) | n/a |
+| User wants a faster run and accepts higher usage | `--fast` | a weaker model |
+| Shorter or longer replies | `--verbosity low` / `high` | n/a |
+| User wants Codex to get past sandbox limits (network installs) without full access | `--approve-for-me` on delegate, only on explicit request | `--sandbox danger-full-access` |
 | Machine-readable output | `--json-schema '<object schema>'` | parsing free text |
 | Task needs another writable directory | `--add-dir <path>` (new threads only) | n/a |
 | Keep edits off the current checkout | `--worktree` | n/a |

@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.0.0 (2026-12-23)
+
+Updated for codex-cli 0.180.0. Codex 0.175.0 and newer still work.
+
+- Effort, web search and the new settings below use Codex's own flags on
+  0.180.0 and newer, which ends the "`-c/--config` … is deprecated" warnings.
+  Older versions still get `-c` overrides.
+- New flags: `--fast` / `--service-tier`, `--verbosity`,
+  `--reasoning-summary`, `--web-search <mode>` and `--effort persistent`.
+  `--no-subagents` (passed through to Codex) is now documented.
+- New `--approve-for-me` for `/cdx:delegate`: requests to run a command
+  outside the sandbox go to Codex's automatic reviewer. Off by default;
+  approvals stay off without it.
+- `/cdx:status` logs and the `[codex] summary:` line understand the events
+  added in Codex 0.178 to 0.180: tools and subagent actions appear by name,
+  progress of long MCP calls is logged, and shell commands run through
+  Codex's `exec` tool are no longer counted twice.
+- `/cdx:models` shows the retirement date and replacement of listed models,
+  and of your configured model even when Codex hides it.
+- Claude sees the models your account can use, with their effort levels, each
+  time `/cdx:ask`, `delegate`, `research`, `review` or `image` is used, and at
+  session start (from Codex's cached list).
+- `/cdx:help` now says which command fits which job and lists the available
+  models; `/cdx:help <command>` gives details and examples for one command.
+- `-c model_reasoning_effort=…` and `-c web_search=…` override the defaults
+  of `/cdx:research`.
+
 ## 0.1.1 (2026-12-10)
 
 - The `[codex] summary:` line no longer lists Python bytecode
