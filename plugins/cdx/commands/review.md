@@ -30,7 +30,7 @@ Without a request for a model or effort, omit both flags.
 ## How to invoke
 
 Extract `--base`, `--commit`, `--title`, `--model`, `--effort`,
-`--timeout`, `--fast`, `--search` and `-c` flags and pass them as arguments. The remaining text is
+`--timeout`, `--fast`, `--search`, `--json-schema` and `-c` flags and pass them as arguments. The remaining text is
 focus text. Pass it via stdin using a single-quoted heredoc:
 
 ```
@@ -49,6 +49,10 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/cdx-run.sh" review [--base <branch> | --comm
 The review is read-only (Codex's read-only sandbox) and times out after
 15 minutes by default (`--timeout` changes it). Codex collects the diff
 itself; don't paste it.
+
+With `--json-schema '<object schema>'` the findings come back as JSON. Codex's
+built-in reviewer has no structured output, so the wrapper sends a review
+prompt for the same scope instead.
 
 Return Codex's response verbatim, including the `[codex] thread:` line. To
 have Codex fix what it found, use

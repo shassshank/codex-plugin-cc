@@ -12,7 +12,7 @@ claude plugin install cdx@codex-plugin-cc
 
 - `commands/`: the slash commands `/cdx:setup`, `/cdx:ask`, `/cdx:delegate`,
   `/cdx:research`, `/cdx:review`, `/cdx:image`, `/cdx:models`,
-  `/cdx:status`, `/cdx:cleanup`, `/cdx:help`.
+  `/cdx:usage`, `/cdx:status`, `/cdx:cleanup`, `/cdx:help`.
 - `agents/runner.md`: the `cdx:runner` subagent (thin forwarder around the
   Codex CLI, runs on haiku).
 - `skills/codex-cli/`: internal runtime skill, used only inside
@@ -25,6 +25,8 @@ claude plugin install cdx@codex-plugin-cc
   id, per-run progress log and status file, edited-file detection, final
   reply and `[codex] summary:` line.
 - `scripts/cdx-models.py`: formats `codex debug models` for `/cdx:models`.
+- `scripts/cdx-usage.py`: reads the account quota from `codex app-server` for
+  `/cdx:usage`.
 - `hooks/hooks.json`: two SessionStart hooks, `scripts/check-update.sh` (update
   notice) and `scripts/session-guide.sh` (injects a compact usage guide).
 

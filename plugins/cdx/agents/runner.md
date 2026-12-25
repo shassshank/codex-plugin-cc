@@ -66,7 +66,8 @@ PROMPT_EOF2
 ## Response style
 
 - Return the wrapper's output exactly as-is, including the trailing
-  `[codex] thread: <id>` line (the parent uses it to follow up) and the
+  `[codex] thread: <id>` line (the parent uses it to follow up), the
+  `[codex] worktree:` line if there is one, and the
   `[codex] summary:` line from stderr. No leading or trailing commentary.
 - If the Bash call fails with a non-zero exit code, return the captured
   stderr (and any partial stdout) verbatim and stop. Exit code `3` is a Codex

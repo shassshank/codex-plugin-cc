@@ -44,6 +44,7 @@ Restart Claude Code, then run `/cdx:setup` to check the install and sign-in.
 | `/cdx:review [focus]` | Codex's own code review of uncommitted changes, `--base <branch>` or `--commit <sha>`. Read-only. |
 | `/cdx:image <description>` | Image generation with Codex's image_generation tool. `--output <path>` copies and converts; `--ref <image>` edits an image. |
 | `/cdx:models` | Live model catalog (`codex debug models`) with descriptions and effort levels. Claude also gets this list whenever it uses a command that takes `--model`. |
+| `/cdx:usage` | What is left of your 5-hour and weekly Codex limits, and when they reset. Costs no quota. |
 | `/cdx:status [id]` | Progress of running and recent runs, background ones included. |
 | `/cdx:cleanup` | Removes this session's finished run records; `--archive` also archives the Codex threads. |
 | `/cdx:help [command]` | Every command, flag, exit code and available model; with a command name, its details and examples. |
@@ -67,12 +68,12 @@ Put flags before the prompt text.
 | `--search` | Live web search. `--web-search <mode>` picks `disabled`, `cached`, `indexed` or `live`. |
 | `--no-subagents` | Keep Codex from starting subagents (new threads, Codex 0.180+). |
 | `--image <file>` | Attach images to the prompt (repeatable). |
-| `--json-schema '<schema>'` | Structured final reply (Codex `--output-schema`), printed as JSON. |
+| `--json-schema '<schema>'` | Structured final reply (Codex `--output-schema`), printed as JSON. Works with `/cdx:review` too. |
 | `--add-dir <dir>` | Extra writable directory (new threads). |
 | `--cd <dir>` | Run from another directory. |
 | `--profile <name>` | Codex config profile (new threads). |
 | `--timeout <dur>` | Stop after `90s` / `15m` / `2h`. Defaults: review 15m, image 10m, others none. |
-| `--worktree` | Run in a new Codex-managed git worktree. |
+| `--worktree` | Run in a new Codex-managed git worktree; the reply ends with its path, and `--thread` follow-ups stay in it. |
 | `--ephemeral` | Don't save the thread. |
 | `--oss [--local-provider ollama\|lmstudio]` | Local open-source model. |
 | `-c key=value` | Any Codex config override. |

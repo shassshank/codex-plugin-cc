@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.1.0 (2026-12-25)
+
+Checked against codex-cli 0.180.0, still the latest stable release.
+
+- New `/cdx:usage`: what is left of your 5-hour and weekly Codex limits, and
+  when they reset. It calls no model, so it costs no quota.
+- `/cdx:review --json-schema` works. Codex's built-in reviewer rejects output
+  schemas, so the wrapper sends a review prompt for the same scope instead.
+- `/cdx:review --base` with focus text leaves untracked files out, as the
+  review without focus text already did.
+- `--worktree` runs end with a `[codex] worktree: <path>` line, and the
+  summary lists the files edited there. Before, neither was shown.
+- The token count after `--thread` or `--fork` is marked "thread total":
+  Codex counts the whole thread, not only the latest run.
+- Subagents that were interrupted or hit an error count as failed in the
+  summary, a run without a saved reply falls back to Codex's final answer
+  rather than its latest comment, and GIF images are found.
+- Renamed files show their new path in the log (sent by Codex 0.181, which is
+  still in alpha).
+
 ## 1.0.0 (2026-12-23)
 
 Updated for codex-cli 0.180.0. Codex 0.175.0 and newer still work.

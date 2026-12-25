@@ -40,6 +40,7 @@ Every run ends with `[codex] thread: <id>`. Pass `--thread <id>` to continue tha
 | `/cdx:review` | Codex's code review: uncommitted (default), `--base <branch>`, `--commit <sha>`; optional focus text. |
 | `/cdx:image` | Generated images via Codex's image_generation tool. |
 | `/cdx:models` | Live model catalog with descriptions and effort levels. |
+| `/cdx:usage` | Remaining 5-hour and weekly quota with reset times. Costs no quota. |
 | `/cdx:status` | Progress of running/recent runs; `/cdx:status <id>` for one run's log. |
 | `/cdx:cleanup` | Remove this session's finished run records (`--archive` also archives the Codex threads). |
 | `/cdx:help [command]` | All commands, flags, exit codes and models, or one command in detail. |
@@ -68,9 +69,10 @@ Use only models and effort levels it shows. The `/cdx:*` commands that take `--m
 | User wants a faster run and accepts higher usage | `--fast` | a weaker model |
 | Shorter or longer replies | `--verbosity low` / `high` | n/a |
 | User wants Codex to get past sandbox limits (network installs) without full access | `--approve-for-me` on delegate, only on explicit request | `--sandbox danger-full-access` |
-| Machine-readable output | `--json-schema '<object schema>'` | parsing free text |
+| Unsure whether enough quota is left for a big job | `/cdx:usage` | finding out from a failed run |
+| Machine-readable output, reviews included | `--json-schema '<object schema>'` | parsing free text |
 | Task needs another writable directory | `--add-dir <path>` (new threads only) | n/a |
-| Keep edits off the current checkout | `--worktree` | n/a |
+| Keep edits off the current checkout | `--worktree`; relay the `[codex] worktree: <path>` line | n/a |
 | Bound a long run | `--timeout 20m` (review defaults to 15m, image 10m) | n/a |
 | Review a branch or one commit | `--base main` / `--commit <sha>` | n/a |
 | Long task, user wants to keep working | `--background` on delegate/research | blocking |
@@ -89,7 +91,7 @@ When the Codex work for a task is finished and relayed, run `/cdx:cleanup` witho
 
 ## Handling results
 - Relay Codex's output verbatim, including the `[codex] thread:` line. Use the `[codex] summary:` line's `edited:` list instead of asking Codex what changed.
-- Exit `3`: Codex error. Relay the `[codex] error:` line; retry once or suggest another `--model`.
+- Exit `3`: Codex error. Relay the `[codex] error:` line; for a usage-limit error run `/cdx:usage`; otherwise retry once or suggest another `--model`.
 - Exit `124`: timeout, partial reply. Continue with `--thread <id>` or a longer `--timeout`.
 - Exit `1` "not authenticated" or `127`: tell the user to run `/cdx:setup`.
 - `[codex] warning:` lines are Codex's own notices (e.g. config warnings); mention them only if relevant.

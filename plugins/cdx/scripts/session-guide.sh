@@ -26,6 +26,7 @@ Commands
 - /cdx:review: Codex's own read-only code review: uncommitted changes by default, --base <branch> or --commit <sha>; add focus text when the user has a concern.
 - /cdx:image: generated images (Codex image_generation); --output <path> to place it in the project, --ref <img> to edit an image.
 - /cdx:models: live model catalog with effort levels; check before naming a model you are unsure exists.
+- /cdx:usage: remaining account quota and reset times; costs no quota. Check it before large or repeated delegations, or after a limit error.
 - /cdx:status: progress of running/recent Codex runs (background ones too); /cdx:status <id> for one run's log.
 - /cdx:cleanup: remove this session's finished run records. Run it yourself once the Codex work for the task is relayed and nothing is pending. --stop only to end a run of yours you no longer need.
 

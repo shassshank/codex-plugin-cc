@@ -1,6 +1,6 @@
 ---
 description: Explain all /cdx:* commands, when to use each, flags and available models; or one command in detail
-argument-hint: "[setup | ask | delegate | research | review | image | models | status | cleanup]"
+argument-hint: "[setup | ask | delegate | research | review | image | models | usage | status | cleanup]"
 allowed-tools: Bash(bash:*)
 ---
 

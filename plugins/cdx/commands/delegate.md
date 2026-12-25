@@ -42,7 +42,10 @@ Without a request for a model or effort, omit both flags.
   access inside the sandbox is off unless the user's Codex config enables it.
 - `--plan`: read-only, plan-only run. Show the plan; once the user approves,
   delegate again with `--thread <id> proceed`.
-- `--worktree`: Codex works in a new git worktree instead of the checkout.
+- `--worktree`: Codex works in a new git worktree, created from the last
+  commit, instead of the checkout. Uncommitted changes are not copied there.
+  The output has a `[codex] worktree: <path>` line: keep it, so the user can
+  find and merge the work. `--thread` follow-ups stay in that worktree.
 - `--approve-for-me`: Codex may ask to run a command outside the sandbox
   (for example, one that needs the network) and its automatic reviewer
   decides, with no human in the loop. Only when the user explicitly asks;

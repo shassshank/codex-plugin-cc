@@ -28,8 +28,11 @@ Environment (set by cdx-run.sh):
   CDX_SNAPSHOT         file with a --snapshot taken before the run; files
                        that changed since are reported as edited
   CDX_TIMEOUT_FLAG     file the wrapper's watchdog creates when it fires
+  CDX_CONTINUED=1      the run resumed or forked a thread (Codex then reports
+                       token usage for the whole thread)
   CDX_JSON_REPLY=1     the run used --output-schema; pretty-print the reply
 """
+import glob
 import hashlib
 import json
 import os
@@ -37,6 +40,7 @@ import re
 import subprocess
 import sys
 import time
+from urllib.parse import unquote, urlsplit
 
 TERMINAL = ("completed", "failed", "declined")
 
@@ -110,12 +114,52 @@ state = {
 }
 tool_counts = {}
 messages = []             # agent_message texts, in order
+final_answers = []        # those Codex marked as the final answer
 warnings_seen = set()
 mcp_progress = {}         # item id -> last progress message logged
 usage = {}
 turn_error = ""          # from turn.failed: always fatal
 stream_error = ""        # top-level error events: fatal only without turn.completed
 log_fh = None
+
+
+worktree = {"path": "", "before": {}}
+
+
+def codex_home():
+    return os.environ.get("CODEX_HOME") or os.path.expanduser("~/.codex")
+
+
+def find_worktree(tid):
+    """Path of the Codex-managed worktree the thread runs in, or "".
+
+    `--json` events don't carry it; Codex's session file does.
+    """
+    pattern = os.path.join(glob.escape(codex_home()), "sessions", "*", "*", "*",
+                           "rollout-*%s.jsonl" % glob.escape(tid))
+    base = os.path.realpath(os.path.join(codex_home(), "worktrees")) + os.sep
+    for path in glob.glob(pattern):
+        try:
+            with open(path, encoding="utf-8") as f:
+                cwd = json.loads(f.readline())["payload"]["cwd"]
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        if isinstance(cwd, str) and os.path.realpath(cwd).startswith(base):
+            return cwd
+    return ""
+
+
+def use_worktree(tid, starting):
+    """Report paths relative to the thread's worktree, if it has one."""
+    if worktree["path"] or not tid:
+        return
+    path = find_worktree(tid)
+    if not path:
+        return
+    worktree["path"] = state["cwd"] = state["worktree"] = path
+    if starting:  # a new worktree is clean; a resumed one may not be
+        worktree["before"] = git_dirty_files(path) or {}
+    progress("worktree: %s" % path)
 
 
 def open_log():
@@ -217,6 +261,8 @@ def on_item(kind, item):
     if t == "agent_message":
         if done and item.get("text"):
             messages.append(item["text"])
+            if item.get("phase") == "final_answer":
+                final_answers.append(item["text"])
             progress("codex: " + short(item["text"], 160))
     elif t == "reasoning":
         if done and item.get("text"):
@@ -238,7 +284,13 @@ def on_item(kind, item):
             for ch in item.get("changes") or []:
                 if isinstance(ch, dict) and ch.get("path"):
                     add_edited(ch["path"])
-                    progress("✎ %s %s" % (ch.get("kind", "update"), rel(ch["path"])))
+                    line = "✎ %s %s" % (ch.get("kind", "update"), rel(ch["path"]))
+                    moved = ch.get("move_path_uri")  # codex 0.181+
+                    if isinstance(moved, str) and moved.startswith("file://"):
+                        moved = unquote(urlsplit(moved).path)
+                        add_edited(moved)
+                        line += " → " + rel(moved)
+                    progress(line)
             if item.get("status") == "failed":
                 state["tool_errors"] += 1
     elif t == "mcp_tool_call":
@@ -273,7 +325,10 @@ def on_item(kind, item):
         name = item.get("tool") or "subagent"
         if done:
             count(name)
-            if item.get("status") == "failed":
+            agents = item.get("agents_states")
+            agents = agents.values() if isinstance(agents, dict) else []
+            if item.get("status") in ("failed", "interrupted") or any(
+                    isinstance(a, dict) and a.get("status") == "errored" for a in agents):
                 state["tool_errors"] += 1
                 progress("✗ subagent: %s" % name)
             else:
@@ -322,7 +377,8 @@ def summary_line():
     parts.append("%.0fs" % (time.time() - state["started"]))
     tok = (usage.get("input_tokens") or 0) + (usage.get("output_tokens") or 0)
     if tok:
-        parts.append(fmt_tokens(tok))
+        total = " (thread total)" if os.environ.get("CDX_CONTINUED") == "1" else ""
+        parts.append(fmt_tokens(tok) + total)
     return " · ".join(parts)
 
 
@@ -341,6 +397,8 @@ def detect_edits():
     except (OSError, ValueError):
         return
     root, old = before.get("root"), before.get("files")
+    if worktree["path"]:
+        root, old = worktree["path"], worktree["before"]
     if not root or old is None:
         return
     new = git_dirty_files(root) or {}
@@ -361,7 +419,7 @@ def final_reply():
         except OSError:
             reply = ""
     if not reply.strip() and messages:
-        reply = messages[-1]
+        reply = (final_answers or messages)[-1]
     if os.environ.get("CDX_JSON_REPLY") == "1" and reply.strip():
         try:
             reply = json.dumps(json.loads(reply), indent=2)
@@ -371,6 +429,7 @@ def final_reply():
 
 
 def finish(completed):
+    use_worktree(state["thread_id"], False)
     detect_edits()
     timed_out = bool(os.environ.get("CDX_TIMEOUT_FLAG")) and os.path.exists(os.environ["CDX_TIMEOUT_FLAG"])
     reply = final_reply()
@@ -381,6 +440,8 @@ def finish(completed):
     tid = state["thread_id"]
     if tid:
         out.write("\n[codex] thread: %s (follow up with --thread %s)\n" % (tid, tid))
+    if worktree["path"]:
+        out.write("[codex] worktree: %s (edits are there, not in your checkout)\n" % worktree["path"])
     out.flush()
     sys.stderr.write("[codex] summary: %s\n" % summary_line())
     if timed_out:
@@ -431,6 +492,7 @@ def main():
                 sys.stderr.write("[codex] thread: %s (started)%s\n" % (tid, note))
                 sys.stderr.flush()
                 progress("started thread %s" % tid)
+                use_worktree(tid, True)
             write_status()
         elif kind == "turn.started":
             progress("turn started")

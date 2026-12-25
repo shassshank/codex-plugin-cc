@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # cdx-run.sh — Claude Code wrapper around the OpenAI Codex CLI (`codex`).
 # Subcommands: check | ask | delegate | research | review | image | models |
-#              status | cleanup | help.
+#              usage | status | cleanup | help.
 # Every run goes through `codex exec --json` (or `exec resume` / `exec fork`
 # / `exec review`), headless: approvals are off and the sandbox mode decides
 # what Codex may touch.
@@ -473,7 +473,9 @@ run_codex() {
   fi
 
   local prc=0 rc=0
-  CDX_RUN_LABEL="$label" CDX_CLAUDE_SESSION="${CLAUDE_CODE_SESSION_ID:-}" \
+  local continued=0
+  [ -n "$O_THREAD$O_FORK" ] && continued=1
+  CDX_CONTINUED="$continued" CDX_RUN_LABEL="$label" CDX_CLAUDE_SESSION="${CLAUDE_CODE_SESSION_ID:-}" \
   CDX_WRAPPER_PID="$$" CDX_LAST_MESSAGE="$RUN_TMP/last-message.txt" \
   CDX_SNAPSHOT="$snap" CDX_TIMEOUT_FLAG="$tflag" CDX_JSON_REPLY="${JSON_REPLY:-0}" \
     python3 "$SCRIPT_DIR/cdx-stream.py" "$log_file" "$status_file" <"$fifo" || prc=$?
@@ -558,6 +560,8 @@ cmd_research() { run_task research "$@"; }
 
 # review [--base REF | --commit SHA | --uncommitted] [--title T] [focus]
 # Without focus text: Codex's built-in review preset for that scope.
+# With --json-schema: a plain read-only `codex exec` with a review prompt,
+# because `exec review` does not support --output-schema.
 # With focus text: a custom review prompt naming the same scope (Codex
 # does not accept focus text together with a preset).
 cmd_review() {
@@ -599,9 +603,10 @@ cmd_review() {
   fi
 
   new_run_tmp
-  build_codex_args review "$path"
-  local label prompt_file=""
-  if [ -z "$focus" ]; then
+  local label prompt_file="" kind="review"
+  [ -n "$O_SCHEMA" ] && kind="exec"
+  build_codex_args "$kind" "$path"
+  if [ -z "$focus" ] && [ "$kind" = "review" ]; then
     if [ -n "$O_BASE" ]; then
       CODEX_ARGS+=(--base "$O_BASE"); label="review vs $O_BASE"
     elif [ -n "$O_COMMIT" ]; then
@@ -613,16 +618,16 @@ cmd_review() {
   else
     local scope
     if [ -n "$O_BASE" ]; then
-      scope="the changes on the current branch against the base branch '$O_BASE' (the diff from \`git merge-base $O_BASE HEAD\` to the working tree, including uncommitted and untracked files)"
+      scope="the changes on the current branch against the base branch '$O_BASE' (the diff from \`git merge-base $O_BASE HEAD\` to the working tree, including uncommitted changes to tracked files; leave untracked files out)"
     elif [ -n "$O_COMMIT" ]; then
       scope="the changes introduced by commit $O_COMMIT (\`git show $O_COMMIT\`)"
     else
       scope="the uncommitted changes in this repository: staged, unstaged and untracked files (\`git status\`, \`git diff HEAD\`)"
     fi
-    printf 'Review %s. Report concrete, prioritized findings (correctness, edge cases, security, maintainability) with file and line references. Do not modify files.\n\nFocus: %s\n' \
-      "$scope" "$focus" > "$RUN_TMP/prompt.txt"
+    printf 'Review %s. Report concrete, prioritized findings (correctness, edge cases, security, maintainability) with file and line references. Do not modify files.\n' "$scope" > "$RUN_TMP/prompt.txt"
+    [ -n "$focus" ] && printf '\nFocus: %s\n' "$focus" >> "$RUN_TMP/prompt.txt"
     prompt_file="$RUN_TMP/prompt.txt"
-    label="review: $focus"
+    label="review: ${focus:-structured findings}"
   fi
   run_codex "$path" "$label" "$prompt_file"
 }
@@ -700,7 +705,7 @@ IMAGE_PATH: <absolute filesystem path to the saved image>" > "$RUN_TMP/prompt.tx
     | sed -n 's/^[[:space:]]*IMAGE_PATH:[[:space:]]*//p' | tail -n1 | tr -d '`"' )"
   if [ -z "$src" ] || [ ! -f "$src" ]; then
     src="$(printf '%s' "$response" \
-      | grep -oE '/[^[:space:]`"]+\.(png|jpg|jpeg|webp)' | tail -n1 || true)"
+      | grep -oE '/[^[:space:]`"]+\.(png|jpg|jpeg|webp|gif)' | tail -n1 || true)"
   fi
   if [ -z "$src" ] || [ ! -f "$src" ]; then
     # Fall back to Codex's own image store for this thread.
@@ -774,6 +779,21 @@ cmd_models() {
     return 0
   fi
   printf '%s' "$raw" | python3 "$SCRIPT_DIR/cdx-models.py" "$all" "${CODEX_HOME:-$HOME/.codex}/config.toml"
+}
+
+# usage: remaining account quota and reset times, from `codex app-server`.
+cmd_usage() {
+  local path
+  path="$(require_ready)"
+  if [ "$(auth_status "$path")" = "api-key" ]; then
+    echo "Codex is signed in with an API key: usage is billed per token, without 5-hour or weekly limits."
+    return 0
+  fi
+  if ! command -v python3 >/dev/null 2>&1; then
+    echo "error: usage needs python3." >&2
+    exit 1
+  fi
+  python3 "$SCRIPT_DIR/cdx-usage.py" "$path"
 }
 
 # status [--all] [<thread-id|run-id>]: show codex runs started through this
@@ -856,6 +876,7 @@ for r in runs:
         r.get("status", "?"), r.get("thread_id") or "(no thread yet)",
         ago(r.get("started", now)), ago(r.get("updated", now)))
     print(head)
+    if r.get("worktree"): print("  worktree: %s" % r["worktree"])
     if r.get("label"): print("  task:  %s" % r["label"][:100])
     bits = []
     if steps: bits.append("steps %d/%d%s" % (done, len(steps), (" — next: " + current[:70]) if current else ""))
@@ -1064,7 +1085,7 @@ HELP
     --base <branch>    everything since the current branch left <branch>
     --commit <sha>     one commit (--title <t> labels it)
   Focus text narrows what it looks for. A review always starts a new thread.
-  Useful flags: --model, --effort, --timeout, --fast
+  Useful flags: --model, --effort, --timeout, --fast, --json-schema
   Examples
     /cdx:review
     /cdx:review --base main focus on the auth changes
@@ -1091,6 +1112,14 @@ HELP
   (* = default), description and any retirement date.
   Use it: before choosing --model or --effort.
   Options: --all also lists hidden and legacy models
+HELP
+      ;;
+    usage) cat <<'HELP'
+/cdx:usage
+  Shows what is left of your Codex quota (5-hour and weekly limits) and when
+  it resets. Calls no model, so it costs no quota.
+  Use it: before large or repeated delegations, or after a limit error.
+  Options: none
 HELP
       ;;
     status) cat <<'HELP'
@@ -1129,7 +1158,7 @@ cmd_help() {
   topic="${topic#/}"; topic="${topic#cdx:}"
   if [ -n "$topic" ]; then
     if ! help_topic "$topic"; then
-      echo "error: no command '$topic'. Commands: setup ask delegate research review image models status cleanup help" >&2
+      echo "error: no command '$topic'. Commands: setup ask delegate research review image models usage status cleanup help" >&2
       exit 64
     fi
     case "$topic" in
@@ -1154,6 +1183,7 @@ Slash commands
   /cdx:image [--output P] [--ref IMG] [--name S] <description>
                                 Generate an image with Codex's image_generation tool.
   /cdx:models [--all]           Live model catalog with descriptions + effort levels.
+  /cdx:usage                    Remaining quota and reset times. Costs no quota.
   /cdx:status [--all] [ID]      Progress of codex runs (background ones too).
   /cdx:cleanup [--stop] [--all] [--archive] [ID...]
                                 Remove this session's finished run records;
@@ -1219,6 +1249,7 @@ Review scopes
 Output
   stderr at launch:  [codex] thread: <id> (started) — progress: <log>
   stdout:            the final reply, then  [codex] thread: <id> (follow up with --thread <id>)
+                     [codex] worktree: <path>, for runs in a --worktree
   stderr at end:     [codex] summary: 4/4 steps · 6 tool calls (shell×5, edit×1) · edited: a.py · 42s · 61.2k tokens
   CDX_PROGRESS=1 streams progress lines live; CDX_PLAIN_OUTPUT=1 prints
   codex's own text output instead.
@@ -1244,6 +1275,7 @@ main() {
     review)   shift;    cmd_review "$@" ;;
     image)    shift;    cmd_image "$@" ;;
     models)   shift;    cmd_models "$@" ;;
+    usage)              cmd_usage ;;
     status)   shift;    cmd_status "$@" ;;
     cleanup)  shift;    cmd_cleanup "$@" ;;
     help|-h|--help)     cmd_help "${2:-}" ;;
